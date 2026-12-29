@@ -767,6 +767,14 @@ export class GameImpl implements Game {
     return packed;
   }
 
+  clearPackedUpdates(): void {
+    this.tileUpdatePairs.length = 0;
+    this.playerStatsQuads.length = 0;
+    this.attackTroopsQuads.length = 0;
+    this.motionPlanRecords.length = 0;
+    this._nukeImpactQueue.length = 0;
+  }
+
   recordMotionPlan(record: MotionPlanRecord): void {
     switch (record.kind) {
       case "grid":

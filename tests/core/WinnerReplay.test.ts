@@ -1,6 +1,8 @@
 import { GameMapSize, RankedType } from "@openfront/engine-api/game/GameTypes";
 import {
+  ErrorUpdate,
   GameUpdateType,
+  GameUpdateViewData,
   WinUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
 import { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
@@ -103,5 +105,50 @@ describe("replayWinner", () => {
     expect(replayed.winner).toBeUndefined();
     expect(replayed.tick).toBeNull();
     expect(Object.keys(replayed.allPlayersStats).sort()).toEqual([P1, P2]);
+  });
+
+  it("headless runner matches hashes and skips packed view updates", async () => {
+    const { turns } = await playLive(P2);
+    const runMode = async (headless: boolean) => {
+      const hashes: number[] = [];
+      let callbacks = 0;
+      let viewUpdates = 0;
+      const runner = await createGameRunner(
+        gameStart(),
+        undefined,
+        await mapFiles(),
+        (gu: GameUpdateViewData | ErrorUpdate) => {
+          if ("errMsg" in gu) throw new Error(gu.errMsg);
+          callbacks++;
+          for (const h of gu.updates[GameUpdateType.Hash]) hashes.push(h.hash);
+          if (
+            gu.playerNameViewData ||
+            gu.packedTileUpdates.length > 0 ||
+            gu.packedPlayerUpdates ||
+            gu.packedAttackUpdates ||
+            gu.packedMotionPlans
+          )
+            viewUpdates++;
+        },
+        false,
+        headless,
+      );
+      for (const turn of turns) {
+        runner.addTurn(turn);
+        expect(runner.executeNextTick()).toBe(true);
+      }
+      return { hashes, callbacks, viewUpdates, game: runner.game };
+    };
+    const normal = await runMode(false);
+    const headless = await runMode(true);
+    expect(headless.callbacks).toBe(turns.length);
+    expect(headless.hashes).toEqual(normal.hashes);
+    expect(headless.hashes.length).toBeGreaterThan(0);
+    expect(headless.viewUpdates).toBe(0);
+    expect(headless.game.drainPackedTileUpdates().length).toBe(0);
+    expect(headless.game.drainPackedPlayerUpdates()).toBeNull();
+    expect(headless.game.drainPackedAttackUpdates()).toBeNull();
+    expect(headless.game.drainPackedMotionPlans()).toBeNull();
+    expect(headless.game.drainNukeImpacts().length).toBe(0);
   });
 });

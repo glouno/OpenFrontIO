@@ -70,6 +70,7 @@ export async function createGameRunner(
   // The scenario editor's engine never ticks, so it gets none of the
   // executions init() adds.
   editor = false,
+  headless = false,
 ): Promise<GameRunner> {
   const config = new EngineConfig(gameStart.config, false, gameStart.listed);
   const gameMap = await loadGameMap(gameStart.config, map);
@@ -115,6 +116,7 @@ export async function createGameRunner(
     ),
     callBack,
     editor ? map.manifest : null,
+    headless,
   );
   if (!editor) gr.init();
   return gr;
@@ -254,6 +256,7 @@ export class GameRunner {
     // Scenario editor: the manifest the engine started on, which the
     // exported map files' manifest is based on.
     private editorManifest: MapManifest | null = null,
+    private readonly headless = false,
   ) {}
 
   /**
@@ -479,6 +482,17 @@ export class GameRunner {
     tickExecutionDuration: number,
     pendingTurns: number,
   ): void {
+    if (this.headless) {
+      this.game.clearPackedUpdates();
+      this.callBack({
+        tick: this.game.ticks(),
+        packedTileUpdates: new Uint32Array(0),
+        updates,
+        tickExecutionDuration,
+        pendingTurns,
+      });
+      return;
+    }
     // Track whether placements were recomputed this tick — the record is
     // only attached to the update when it could have changed, so the main
     // thread doesn't structured-clone an identical ~all-players record on

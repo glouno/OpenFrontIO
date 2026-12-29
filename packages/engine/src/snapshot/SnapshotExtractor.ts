@@ -57,6 +57,8 @@ export async function extractSnapshot(
         tickError = `${gu.errMsg}\n${gu.stack ?? ""}`;
       }
     },
+    false,
+    true,
   );
 
   const game = runner.game;

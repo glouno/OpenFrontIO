@@ -1,6 +1,7 @@
 import {
   ErrorUpdate,
   GameUpdateType,
+  GameUpdateViewData,
   WinUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
 import { MapFiles } from "@openfront/engine-api/game/MapFiles";
@@ -35,13 +36,21 @@ export async function replayWinner(
 ): Promise<ReplayedWinner> {
   let win: WinUpdate | null = null;
   let error: ErrorUpdate | null = null;
-  const runner = await createGameRunner(gameStart, undefined, map, (gu) => {
+  const onUpdate = (gu: GameUpdateViewData | ErrorUpdate) => {
     if ("errMsg" in gu) {
       error = gu;
       return;
     }
     win ??= gu.updates[GameUpdateType.Win][0] ?? null;
-  });
+  };
+  const runner = await createGameRunner(
+    gameStart,
+    undefined,
+    map,
+    onUpdate,
+    false,
+    true,
+  );
   for (const turn of turns) {
     runner.addTurn(turn);
     if (!runner.executeNextTick()) {

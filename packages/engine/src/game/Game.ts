@@ -600,6 +600,7 @@ export interface Game extends GameLike {
   drainPackedMotionPlans(): Uint32Array | null;
   drainPackedPlayerUpdates(): Float64Array | null;
   drainPackedAttackUpdates(): Float64Array | null;
+  clearPackedUpdates(): void;
   // null ends the game with no winner (a cancelled match, e.g. a ranked game
   // that didn't fill): the record is archived winnerless and never ranked.
   setWinner(
